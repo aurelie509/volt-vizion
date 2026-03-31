@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volt Vision — Sécurité Intelligente 4K</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+:root{
+  --bg:#040b12;--bg2:#060e18;--bg3:#07111e;
+  --surface:rgba(255,255,255,0.04);--surface2:rgba(255,255,255,0.07);
+  --border:rgba(255,255,255,0.08);--border2:rgba(0,212,255,0.2);
+  --accent:#00d4ff;--accent2:#0057ff;--accent3:#7b2fff;
+  --green:#00e676;--orange:#ff6b2f;
+  --text:#e8edf5;--muted:#5a6a80;--muted2:#8a9ab5;
+  --radius:16px;--radius2:24px;
+  --font-h:'Syne',sans-serif;--font-b:'DM Sans',sans-serif;
+  --glow:0 0 40px rgba(0,212,255,0.15);--glow2:0 0 60px rgba(0,212,255,0.25);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font-b);background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.6;}
+a{text-decoration:none;color:inherit;}img{max-width:100%;display:block;}ul{list-style:none;}
+button{font-family:var(--font-b);cursor:pointer;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--accent2);border-radius:99px;}
+
+/* CANVAS */
+#vv-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* CURSOR */
+#curDot,#curRing{position:fixed;pointer-events:none;z-index:9999;top:0;left:0;}
+.cur-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);transform:translate(-50%,-50%);}
+.cur-ring{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(0,212,255,.5);transform:translate(-50%,-50%);transition:transform .12s,border-color .12s;}
+
+/* NOISE */
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");opacity:.4;}
+
+/* NAV */
+#nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:0 48px;height:68px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(4,11,18,0);border-bottom:1px solid transparent;
+  transition:background .4s,backdrop-filter .4s,border-color .4s;
+  animation:navDrop .9s cubic-bezier(.16,1,.3,1) both;}
+#nav.scrolled{background:rgba(4,11,18,.92);backdrop-filter:blur(24px);border-color:var(--border);}
+@keyframes navDrop{from{transform:translateY(-100%);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.nav-brand{display:flex;align-items:center;gap:10px;font-family:var(--font-h);font-weight:800;font-size:1.15rem;letter-spacing:-.02em;}
+.nav-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+.nav-brand span em{color:var(--accent);font-style:normal;}
+.nav-links{display:flex;gap:4px;}
+.nav-links a{font-size:.83rem;font-weight:500;color:var(--muted2);padding:6px 14px;border-radius:99px;transition:color .2s,background .2s;}
+.nav-links a:hover{color:var(--text);background:var(--surface2);}
+.nav-right{display:flex;gap:10px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:99px;font-weight:600;cursor:pointer;transition:all .2s;font-family:var(--font-b);}
+.btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:8px 20px;font-size:.83rem;}
+.btn-ghost:hover{background:var(--surface2);border-color:rgba(255,255,255,.15);}
+.btn-acc{background:var(--accent);color:#000;padding:9px 22px;font-size:.83rem;font-family:var(--font-h);font-weight:700;box-shadow:0 4px 20px rgba(0,212,255,.3);}
+.btn-acc:hover{transform:translateY(-1px) scale(1.03);box-shadow:0 8px 32px rgba(0,212,255,.5);}
+.btn-lg{padding:15px 36px;font-size:1rem;border-radius:14px;}
+.btn-out{background:transparent;border:1.5px solid var(--border2);color:var(--accent);padding:14px 32px;font-size:.95rem;border-radius:14px;}
+.btn-out:hover{background:rgba(0,212,255,.07);transform:translateY(-2px);}
+
+/* HERO */
+#hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:100px 24px 60px;position:relative;z-index:2;overflow:hidden;}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:10px;
+  background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);color:var(--accent);
+  padding:7px 18px;border-radius:99px;font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  margin-bottom:32px;animation:fadeUp .9s .1s both;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+.hero-h1{font-family:var(--font-h);font-size:clamp(2.8rem,7.5vw,6.2rem);font-weight:800;
+  line-height:1.01;letter-spacing:-.04em;margin-bottom:24px;animation:fadeUp .9s .25s both;}
+.grad{background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 50%,var(--accent3) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  background-size:200%;animation:gradShift 4s ease infinite alternate;}
+@keyframes gradShift{from{background-position:0%;}to{background-position:100%;}}
+.hero-sub{max-width:560px;color:var(--muted2);font-size:1.05rem;line-height:1.7;margin:0 auto 40px;animation:fadeUp .9s .4s both;}
+.hero-ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;animation:fadeUp .9s .55s both;}
+.hero-proof{display:flex;align-items:center;gap:40px;margin-top:56px;padding-top:40px;
+  border-top:1px solid var(--border);animation:fadeUp .9s .7s both;flex-wrap:wrap;justify-content:center;}
+.proof-num{font-family:var(--font-h);font-size:1.9rem;font-weight:800;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.proof-label{font-size:.75rem;color:var(--muted);margin-top:2px;}
+.proof-sep{width:1px;height:40px;background:var(--border);}
+.typed-cur{animation:blink2 .75s infinite;}
+@keyframes blink2{0%,100%{opacity:1;}50%{opacity:0;}}
+.hero-cam{position:relative;width:240px;height:150px;margin:40px auto 0;
+  animation:float3d 6s ease-in-out infinite,fadeUp .9s .6s both;transform-style:preserve-3d;}
+@keyframes float3d{0%,100%{transform:translateY(0) rotateX(4deg) rotateY(-6deg);}50%{transform:translateY(-14px) rotateX(-2deg) rotateY(6deg);}}
+.cam-body{width:100%;height:100%;border-radius:20px;
+  background:linear-gradient(135deg,rgba(0,30,50,.9),rgba(0,10,25,.9));
+  border:1px solid var(--border2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6),var(--glow2),inset 0 1px 0 rgba(255,255,255,.06);}
+.cam-lens{width:56px;height:56px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#1a3a4a,#000);
+  border:2px solid rgba(0,212,255,.3);position:relative;
+  box-shadow:0 0 20px rgba(0,212,255,.2),inset 0 0 15px rgba(0,0,0,.8);}
+.cam-lens::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,rgba(0,212,255,.4),transparent);
+  top:50%;left:50%;transform:translate(-50%,-50%);}
+.cam-lbl{font-family:var(--font-h);font-size:.62rem;font-weight:700;color:var(--accent);letter-spacing:.15em;text-transform:uppercase;}
+.cam-st{display:flex;align-items:center;gap:6px;font-size:.62rem;color:var(--muted2);}
+.cam-st-dot{width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px);}to{opacity:1;transform:translateY(0);}}
+
+/* SECTIONS */
+.sec{position:relative;z-index:2;padding:110px 48px;}
+.sec-alt{background:var(--bg2);}
+.sec-lbl{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:10px;}
+.sec-title{font-family:var(--font-h);font-size:clamp(1.8rem,3.5vw,2.8rem);font-weight:800;line-height:1.1;letter-spacing:-.03em;margin-bottom:14px;}
+.sec-sub{color:var(--muted2);font-size:.95rem;max-width:500px;line-height:1.7;}
+.sec-head{margin-bottom:64px;}
+.sec-head.center{text-align:center;display:flex;flex-direction:column;align-items:center;}
+
+/* GRIDS */
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+
+/* ── TABLET (≤1024px) ── */
+@media(max-width:1024px){
+  .g4{grid-template-columns:repeat(2,1fr);}
+  .g3{grid-template-columns:repeat(2,1fr);}
+  #nav{padding:0 28px;}
+  .sec{padding:80px 32px;}
+  .config-grid{grid-template-columns:1fr;gap:24px;}
+  .pricing-wrap{gap:14px;}
+  .contact-layout{gap:40px;}
+  .hero-h1{font-size:clamp(2.4rem,6vw,4.5rem);}
+}
+
+/* ── MOBILE (≤768px) ── */
+@media(max-width:768px){
+  /* Cursor: hide on touch */
+  #curDot,#curRing{display:none;}
+
+  /* Nav: hamburger */
+  #nav{padding:0 18px;height:60px;}
+  .nav-links{display:none;}
+  .nav-right .btn-ghost{display:none;}
+  .nav-right .btn-acc{padding:8px 16px;font-size:.8rem;}
+
+  /* Hero */
+  #hero{padding:90px 18px 50px;min-height:auto;}
+  .hero-h1{font-size:clamp(2rem,8vw,3rem);letter-spacing:-.03em;}
+  .hero-sub{font-size:.95rem;}
+  .hero-ctas{flex-direction:column;align-items:stretch;gap:10px;}
+  .btn-lg{padding:14px 24px;font-size:.95rem;border-radius:14px;}
+  .btn-out{padding:14px 24px;font-size:.95rem;}
+  .hero-cam{width:200px;height:126px;margin:28px auto 0;}
+  .hero-proof{gap:20px;padding-top:28px;margin-top:36px;}
+  .proof-sep{display:none;}
+  .proof-num{font-size:1.5rem;}
+
+  /* Sections */
+  .sec{padding:60px 18px;}
+  .sec-head{margin-bottom:40px;}
+  .sec-title{font-size:clamp(1.6rem,6vw,2.2rem);}
+
+  /* Grids */
+  .g2,.g3,.g4{grid-template-columns:1fr;gap:14px;}
+
+  /* Why cards */
+  .why-card{padding:22px;}
+
+  /* Services */
+  .svc-card{padding:28px 20px;}
+
+  /* Products */
+  .prod-grid{grid-template-columns:1fr;}
+  .prod-card:hover{transform:none;}
+
+  /* Configurator */
+  .config-wrap{padding:22px 18px;}
+  .config-grid{grid-template-columns:1fr;gap:20px;}
+
+  /* Packs */
+  .pack-card{padding:26px 20px;}
+
+  /* Pricing */
+  .pricing-wrap{grid-template-columns:1fr;gap:20px;padding:0 4px;}
+  .plan{padding:28px 22px;}
+  .plan.featured{margin-top:14px;}
+  .plan-chip{font-size:.65rem;}
+
+  /* FAQ */
+  .faq-wrap{padding:0 4px;}
+  .faq-q{font-size:.85rem;padding:16px 18px;}
+  .faq-ans p{padding:0 18px 16px;}
+
+  /* Reviews */
+  .review-grid{grid-template-columns:1fr;}
+  .rev-form{padding:24px 18px;}
+
+  /* Contact */
+  .contact-layout{grid-template-columns:1fr;gap:28px;}
+  .contact-form-box{padding:24px 18px;}
+
+  /* Dashboard */
+  .dash-body{padding:20px 16px;}
+  .dnav{padding:0 16px;}
+  .dash-sec > div[style*="grid"]{display:flex;flex-direction:column;}
+  .dash-stats{grid-template-columns:repeat(2,1fr);gap:10px;}
+  .dstat{padding:16px;}
+  .dstat-num{font-size:1.5rem;}
+
+  /* Modals */
+  .mbg{padding:12px;align-items:flex-end;}
+  .mbox{border-radius:20px 20px 16px 16px;padding:28px 20px;max-width:100%;}
+  .mbox.wide{max-width:100%;}
+  .prod-modal-layout{grid-template-columns:1fr;gap:18px;}
+  .pmi{height:160px;}
+  .pmi img{height:130px;}
+
+  /* Toast */
+  #toast{font-size:.82rem;padding:11px 20px;white-space:normal;text-align:center;max-width:85vw;}
+
+  /* Footer */
+  footer{padding:24px 18px;justify-content:center;text-align:center;flex-direction:column;gap:8px;}
+}
+
+/* ── SMALL MOBILE (≤390px) ── */
+@media(max-width:390px){
+  .hero-h1{font-size:1.85rem;}
+  .hero-eyebrow{font-size:.68rem;padding:6px 14px;}
+  .btn-lg,.btn-out{padding:13px 18px;font-size:.88rem;}
+  .sec{padding:50px 14px;}
+  .config-wrap{padding:18px 14px;}
+  .mbox{padding:22px 16px;}
+  .plan{padding:24px 18px;}
+  .plan-price{font-size:2.2rem;}
+}
+
+/* REVEAL */
+.rev{opacity:0;transform:translateY(28px);transition:opacity .65s,transform .65s;}
+.rev.vis{opacity:1;transform:translateY(0);}
+.rev-l{opacity:0;transform:translateX(-28px);transition:opacity .65s,transform .65s;}
+.rev-l.vis{opacity:1;transform:translateX(0);}
+.rev-r{opacity:0;transform:translateX(28px);transition:opacity .65s,transform .65s;}
+.rev-r.vis{opacity:1;transform:translateX(0);}
+
+/* WHY */
+.why-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:32px;
+  transition:border-color .3s,box-shadow .3s,transform .3s;position:relative;overflow:hidden;}
+.why-card::before{content:'';position:absolute;inset:0;border-radius:var(--radius2);
+  background:radial-gradient(circle at 0% 0%,rgba(0,212,255,.06),transparent 60%);opacity:0;transition:opacity .3s;}
+.why-card:hover{border-color:var(--border2);box-shadow:var(--glow);transform:translateY(-5px);}
+.why-card:hover::before{opacity:1;}
+.wi{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,rgba(0,212,255,.15),rgba(0,87,255,.1));
+  border:1px solid rgba(0,212,255,.15);display:flex;align-items:center;justify-content:center;font-size:1.4rem;margin-bottom:20px;}
+.why-card h3{font-family:var(--font-h);font-weight:700;margin-bottom:8px;font-size:1rem;}
+.why-card p{color:var(--muted2);font-size:.875rem;line-height:1.65;}
+
+/* SERVICES */
+.svc-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);
+  padding:36px 28px;text-align:center;transition:border-color .3s,transform .3s,box-shadow .3s;}
+.svc-card:hover{transform:translateY(-8px);border-color:var(--border2);box-shadow:var(--glow);}
+.svc-icon{font-size:2.2rem;margin-bottom:16px;}
+.svc-card h3{font-family:var(--font-h);font-weight:700;margin-bottom:8px;}
+.svc-card p{color:var(--muted2);font-size:.875rem;}
+
+/* PRODUCTS */
+.filter-bar{display:flex;gap:8px;margin-bottom:32px;flex-wrap:wrap;}
+.fbtn{background:var(--surface);border:1px solid var(--border);color:var(--muted2);
+  padding:7px 18px;border-radius:99px;font-size:.8rem;font-weight:600;transition:all .2s;cursor:pointer;}
+.fbtn.active,.fbtn:hover{background:rgba(0,212,255,.1);border-color:var(--border2);color:var(--accent);}
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px;}
+.prod-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);overflow:hidden;cursor:pointer;
+  transition:border-color .3s,box-shadow .3s,transform .35s;}
+.prod-card:hover{border-color:var(--border2);box-shadow:0 24px 60px rgba(0,0,0,.5),var(--glow);transform:translateY(-6px);}
+.prod-card:hover .pthumb img{transform:scale(1.08);}
+.pthumb{height:210px;background:linear-gradient(135deg,#071525,#040c16);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
+.pthumb img{height:170px;width:auto;object-fit:contain;transition:transform .5s cubic-bezier(.25,.46,.45,.94);}
+.pthumb-icon{font-size:4rem;opacity:.2;}
+.pbadge{position:absolute;top:12px;left:12px;
+  background:rgba(0,212,255,.15);border:1px solid rgba(0,212,255,.3);
+  color:var(--accent);font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:4px 10px;border-radius:99px;}
+.pbody{padding:22px;}
+.pbrand{font-size:.7rem;color:var(--accent);font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px;}
+.pbody h3{font-family:var(--font-h);font-weight:700;font-size:1.05rem;margin-bottom:8px;}
+.pbody p{color:var(--muted2);font-size:.83rem;margin-bottom:14px;line-height:1.6;}
+.pfoot{display:flex;align-items:center;justify-content:space-between;}
+.pprice{font-family:var(--font-h);font-size:1.25rem;font-weight:800;color:var(--accent);}
+.pprice small{font-size:.72rem;font-weight:400;color:var(--muted);}
+.pbtn{background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.25);color:var(--accent);
+  padding:7px 16px;border-radius:99px;font-size:.78rem;font-weight:700;transition:all .2s;cursor:pointer;}
+.pbtn:hover{background:var(--accent);color:#000;}
+
+/* CONFIGURATOR */
+.config-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:36px;margin-top:40px;}
+.config-wrap h3{font-family:var(--font-h);font-weight:700;font-size:1.2rem;margin-bottom:6px;}
+.csub{color:var(--muted2);font-size:.875rem;margin-bottom:28px;}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start;}
+.cf{margin-bottom:18px;position:relative;}
+.cf label{display:block;font-size:.78rem;font-weight:600;color:var(--muted2);letter-spacing:.06em;margin-bottom:8px;text-transform:uppercase;}
+/* Beautiful custom select */
+.cf select,.cf input,.ff select,.ff input,.ff textarea{
+  width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:12px;padding:12px 16px;color:var(--text);font-family:var(--font-b);font-size:.875rem;outline:none;
+  transition:border-color .25s,box-shadow .25s,background .25s;appearance:none;-webkit-appearance:none;}
+.cf select,.ff select{
+  padding-right:44px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2300d4ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 14px center;cursor:pointer;}
+.cf select:focus,.cf input:focus,.ff select:focus,.ff input:focus,.ff textarea:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.12);background:rgba(0,212,255,.03);}
+.cf select:hover,.ff select:hover{border-color:rgba(0,212,255,.35);}
+.cf select option,.ff select option{background:#06101a;color:var(--text);}
+/* Select wrap for icon */
+.sel-wrap{position:relative;}
+.sel-wrap .sel-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1rem;pointer-events:none;z-index:1;}
+.sel-wrap select{padding-left:42px;}
+.cfg-sum{background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.15);border-radius:16px;padding:24px;}
+.cfg-sum h4{font-family:var(--font-h);font-weight:700;margin-bottom:16px;color:var(--accent);}
+.sum-line{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:.875rem;}
+.sum-line:last-child{border:none;padding-top:12px;}
+.sum-total{font-family:var(--font-h);font-size:1.6rem;font-weight:800;color:var(--accent);}
+/* ff label */
+.ff label{display:block;font-size:.75rem;font-weight:600;color:var(--muted2);letter-spacing:.06em;margin-bottom:7px;text-transform:uppercase;}
+/* PACKS */
+.pack-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:36px;transition:border-color .3s,transform .3s;}
+.pack-card:hover{border-color:var(--border2);transform:translateY(-4px);}
+.pack-icon{font-size:2rem;margin-bottom:16px;}
+.pack-card h3{font-family:var(--font-h);font-weight:700;font-size:1.15rem;margin-bottom:10px;}
+.pack-card p{color:var(--muted2);font-size:.875rem;margin-bottom:24px;line-height:1.65;}
+
+/* PRICING */
+.pricing-wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:860px;margin:0 auto;padding-top:16px;}
+.plan{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:36px 28px;position:relative;transition:border-color .3s,box-shadow .3s,transform .3s;}
+.plan:hover{transform:translateY(-4px);}
+.plan.featured{border-color:var(--accent);background:linear-gradient(160deg,rgba(0,212,255,.07),rgba(0,87,255,.05));}
+.plan.featured::after{content:'';position:absolute;inset:0;border-radius:var(--radius2);box-shadow:var(--glow2);pointer-events:none;}
+.plan-chip{position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+  background:linear-gradient(90deg,var(--accent),var(--accent2));color:#000;
+  font-size:.7rem;font-weight:800;font-family:var(--font-h);padding:4px 16px;border-radius:99px;white-space:nowrap;}
+.plan-name{font-size:.75rem;font-weight:700;color:var(--muted2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px;}
+.plan-price{font-family:var(--font-h);font-size:2.6rem;font-weight:800;line-height:1;margin-bottom:6px;}
+.plan-price small{font-size:.85rem;font-weight:400;color:var(--muted2);}
+.plan-desc{color:var(--muted2);font-size:.8rem;margin-bottom:24px;}
+.plan hr{border:none;border-top:1px solid var(--border);margin-bottom:20px;}
+.plan ul{display:flex;flex-direction:column;gap:9px;margin-bottom:28px;}
+.plan ul li{display:flex;align-items:flex-start;gap:9px;font-size:.83rem;color:var(--muted2);}
+.plan ul li::before{content:'✓';color:var(--accent);font-weight:700;flex-shrink:0;margin-top:1px;}
+.plan .btn{width:100%;}
+
+/* FAQ */
+.faq-wrap{max-width:680px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+.faq-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.faq-item.open{border-color:var(--border2);}
+.faq-q{width:100%;display:flex;justify-content:space-between;align-items:center;
+  padding:18px 22px;background:none;border:none;color:var(--text);font-family:var(--font-b);font-size:.9rem;font-weight:500;cursor:pointer;text-align:left;gap:16px;}
+.faq-icon{width:26px;height:26px;border-radius:99px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0;transition:transform .3s,background .3s,border-color .3s;color:var(--muted2);}
+.faq-item.open .faq-icon{transform:rotate(45deg);background:var(--accent);border-color:var(--accent);color:#000;}
+.faq-ans{max-height:0;overflow:hidden;transition:max-height .4s ease;}
+.faq-item.open .faq-ans{max-height:180px;}
+.faq-ans p{padding:0 22px 18px;color:var(--muted2);font-size:.875rem;line-height:1.7;}
+
+/* REVIEWS */
+.review-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px;margin-bottom:50px;}
+.rev-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:24px;}
+.rev-stars{color:#f59e0b;letter-spacing:3px;margin-bottom:12px;font-size:.9rem;}
+.rev-card blockquote{font-size:.9rem;color:var(--text);line-height:1.65;margin-bottom:14px;font-style:italic;}
+.rev-card cite{font-size:.8rem;color:var(--muted);font-style:normal;}
+.avg-badge{display:inline-flex;align-items:center;gap:10px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);color:#f59e0b;padding:10px 22px;border-radius:99px;font-weight:700;font-family:var(--font-h);margin-bottom:32px;}
+.rev-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:36px;max-width:520px;margin:0 auto;}
+.rev-form h3{font-family:var(--font-h);font-weight:700;margin-bottom:5px;}
+.rsub{color:var(--muted2);font-size:.875rem;margin-bottom:24px;}
+.ff{margin-bottom:16px;}
+.ff label{display:block;font-size:.75rem;font-weight:600;color:var(--muted2);letter-spacing:.06em;margin-bottom:6px;}
+.ff input,.ff textarea{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:var(--font-b);font-size:.875rem;outline:none;resize:none;transition:border-color .2s,box-shadow .2s;}
+.ff input:focus,.ff textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1);}
+.star-pick{display:flex;gap:6px;font-size:1.8rem;cursor:pointer;}
+.star-pick span{transition:transform .15s,color .15s;}
+.star-pick span:hover{transform:scale(1.25);}
+
+/* CONTACT */
+.contact-layout{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:start;max-width:960px;margin:0 auto;}
+.contact-side h3{font-family:var(--font-h);font-weight:700;font-size:1.25rem;margin-bottom:12px;}
+.contact-side p{color:var(--muted2);font-size:.9rem;line-height:1.7;margin-bottom:28px;}
+.phone-block{display:flex;align-items:center;gap:14px;background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.18);border-radius:14px;padding:16px 20px;margin-bottom:20px;}
+.phone-block a{font-family:var(--font-h);font-weight:800;font-size:1.1rem;color:var(--accent);}
+.phone-block span{font-size:1.4rem;}
+.social-links{display:flex;gap:10px;flex-wrap:wrap;}
+.soc-link{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:9px 18px;font-size:.82rem;font-weight:500;transition:background .2s,border-color .2s,transform .2s;}
+.soc-link:hover{background:var(--surface2);border-color:rgba(255,255,255,.18);transform:translateY(-2px);}
+.contact-form-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:36px;}
+
+/* DASHBOARD */
+#dashboard{display:none;position:fixed;inset:0;z-index:600;background:var(--bg);overflow-y:auto;}
+.dnav{position:sticky;top:0;background:rgba(4,11,18,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 40px;height:62px;display:flex;align-items:center;justify-content:space-between;z-index:10;}
+.dnav-brand{font-family:var(--font-h);font-weight:800;font-size:1rem;}
+.dnav-brand em{color:var(--accent);font-style:normal;}
+.dnav-right{display:flex;align-items:center;gap:12px;}
+.d-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;color:#000;}
+.dash-body{padding:40px;}
+.dash-welcome h2{font-family:var(--font-h);font-weight:800;font-size:1.6rem;margin-bottom:6px;}
+.dash-welcome p{color:var(--muted2);font-size:.9rem;margin-bottom:36px;}
+.dash-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px;}
+@media(max-width:768px){.dash-stats{grid-template-columns:repeat(2,1fr);}}
+.dstat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;}
+.dstat-num{font-family:var(--font-h);font-size:1.8rem;font-weight:800;margin-bottom:4px;}
+.dstat-lbl{font-size:.78rem;color:var(--muted2);}
+.dstat.blue .dstat-num{color:var(--accent);}
+.dstat.green .dstat-num{color:var(--green);}
+.dstat.orange .dstat-num{color:var(--orange);}
+.dstat.violet .dstat-num{color:var(--accent3);}
+.dash-sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius2);padding:28px;margin-bottom:20px;}
+.dash-sec h3{font-family:var(--font-h);font-weight:700;font-size:1rem;margin-bottom:20px;display:flex;align-items:center;gap:10px;}
+.sdot{width:8px;height:8px;border-radius:50%;}
+.sdot.green{background:var(--green);box-shadow:0 0 8px var(--green);}
+.cam-list{display:flex;flex-direction:column;gap:10px;}
+.cam-item{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:14px 18px;}
+.cam-info{display:flex;align-items:center;gap:12px;}
+.cam-ico{width:36px;height:36px;border-radius:10px;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.2);display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+.cam-nm{font-size:.875rem;font-weight:600;}
+.cam-loc{font-size:.75rem;color:var(--muted2);}
+.badge{padding:4px 10px;border-radius:99px;font-size:.72rem;font-weight:700;}
+.badge-g{background:rgba(0,230,118,.1);color:var(--green);border:1px solid rgba(0,230,118,.2);}
+.act-list{display:flex;flex-direction:column;gap:8px;}
+.act-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.act-item:last-child{border:none;}
+.act-ico{font-size:1.1rem;width:32px;text-align:center;}
+.act-txt{font-size:.83rem;flex:1;}
+.act-time{font-size:.75rem;color:var(--muted);}
+
+/* MODALS */
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);backdrop-filter:blur(10px);z-index:700;align-items:center;justify-content:center;padding:20px;}
+.mbg.open{display:flex;}
+.mbox{background:#061018;border:1px solid var(--border);border-radius:var(--radius2);padding:36px;width:100%;max-width:440px;position:relative;animation:mIn .35s cubic-bezier(.16,1,.3,1);}
+@keyframes mIn{from{opacity:0;transform:scale(.94) translateY(14px);}to{opacity:1;transform:none;}}
+.mbox h3{font-family:var(--font-h);font-weight:800;font-size:1.25rem;margin-bottom:5px;}
+.msub{color:var(--muted2);font-size:.83rem;margin-bottom:24px;}
+.mclose{position:absolute;top:14px;right:18px;background:none;border:none;color:var(--muted);font-size:1.5rem;cursor:pointer;transition:color .2s;}
+.mclose:hover{color:var(--text);}
+.mactions{display:flex;flex-direction:column;gap:10px;margin-top:8px;}
+.mfooter{text-align:center;margin-top:14px;font-size:.8rem;color:var(--muted2);}
+.mfooter a{color:var(--accent);}
+.mbox.wide{max-width:700px;}
+.prod-modal-layout{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;}
+.pmi{background:linear-gradient(135deg,#071525,#040c16);border-radius:16px;height:220px;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.pmi img{height:180px;width:auto;object-fit:contain;}
+.feat-list{display:flex;flex-direction:column;gap:7px;margin:14px 0 18px;}
+.feat-list li{display:flex;align-items:center;gap:9px;font-size:.83rem;color:var(--muted2);}
+.feat-list li::before{content:'→';color:var(--accent);flex-shrink:0;}
+
+/* TOAST */
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:linear-gradient(90deg,var(--accent),var(--accent2));color:#000;font-weight:700;font-family:var(--font-h);
+  padding:13px 28px;border-radius:99px;opacity:0;pointer-events:none;z-index:9999;white-space:nowrap;
+  transition:opacity .3s,transform .3s;box-shadow:0 8px 32px rgba(0,212,255,.4);}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* FOOTER */
+footer{padding:36px 48px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;position:relative;z-index:2;}
+.fbrand{font-family:var(--font-h);font-weight:800;}
+.fbrand em{color:var(--accent);font-style:normal;}
+footer p{color:var(--muted);font-size:.8rem;}
+
+/* ── HAMBURGER ── */
+.hamburger{display:none;flex-direction:column;justify-content:center;gap:5px;width:36px;height:36px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px;cursor:pointer;transition:background .2s;}
+.hamburger span{display:block;width:100%;height:2px;background:var(--text);border-radius:99px;transition:transform .3s,opacity .3s;}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+@media(max-width:768px){.hamburger{display:flex;}}
+
+/* ── MOBILE MENU ── */
+#mobileMenu{display:none;position:fixed;inset:0;top:60px;z-index:490;background:rgba(4,11,18,.97);backdrop-filter:blur(20px);overflow-y:auto;}
+#mobileMenu.open{display:block;animation:mmIn .3s cubic-bezier(.16,1,.3,1);}
+@keyframes mmIn{from{opacity:0;transform:translateY(-12px);}to{opacity:1;transform:translateY(0);}}
+.mm-inner{display:flex;flex-direction:column;padding:32px 24px;gap:4px;}
+.mm-inner a{font-family:var(--font-h);font-size:1.3rem;font-weight:700;color:var(--text);padding:14px 0;border-bottom:1px solid var(--border);letter-spacing:-.02em;transition:color .2s;}
+.mm-inner a:last-of-type{border:none;}
+.mm-inner a:hover{color:var(--accent);}
+.mm-ctas{display:flex;flex-direction:column;gap:10px;margin-top:28px;}
+</style>
+</head>
+<body>
+
+<div id="curDot"><div class="cur-dot"></div></div>
+<div id="curRing"><div class="cur-ring"></div></div>
+<canvas id="vv-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="nav">
+  <div class="nav-brand"><div class="nav-dot"></div><span>Volt<em>Vision</em></span></div>
+  <div class="nav-links" id="navLinks">
+    <a href="#why-us" onclick="closeMenu()">Pourquoi nous</a>
+    <a href="#services" onclick="closeMenu()">Services</a>
+    <a href="#products" onclick="closeMenu()">Produits</a>
+    <a href="#subscriptions" onclick="closeMenu()">Tarifs</a>
+    <a href="#contact" onclick="closeMenu()">Contact</a>
+  </div>
+  <div class="nav-right">
+    <button class="btn btn-ghost" id="navAuthBtn" onclick="handleAuthClick()">Se connecter</button>
+    <button class="btn btn-acc" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Devis gratuit</button>
+    <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</nav>
+
+<!-- MOBILE MENU OVERLAY -->
+<div id="mobileMenu">
+  <div class="mm-inner">
+    <a href="#why-us" onclick="closeMenu()">Pourquoi nous</a>
+    <a href="#services" onclick="closeMenu()">Services</a>
+    <a href="#products" onclick="closeMenu()">Produits</a>
+    <a href="#subscriptions" onclick="closeMenu()">Tarifs</a>
+    <a href="#contact" onclick="closeMenu()">Contact</a>
+    <div class="mm-ctas">
+      <button class="btn btn-ghost" id="mmAuthBtn" style="width:100%;justify-content:center;" onclick="closeMenu();handleAuthClick()">Se connecter</button>
+      <button class="btn btn-acc" style="width:100%;justify-content:center;border-radius:12px;padding:13px;" onclick="closeMenu();document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Devis gratuit</button>
+    </div>
+  </div>
+</div>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-eyebrow"><span class="live-dot"></span>Caméras 4K · Installation Guyane</div>
+  <h1 class="hero-h1">
+    Protégez ce qui compte<br>
+    <span class="grad" id="typedWord">vraiment</span><span class="typed-cur">|</span>
+  </h1>
+  <p class="hero-sub">Installation professionnelle de systèmes de vidéosurveillance 4K. Surveillance en temps réel, détection intelligente, support réactif.</p>
+  <div class="hero-ctas">
+    <button class="btn btn-acc btn-lg" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Demander un devis gratuit</button>
+    <button class="btn btn-out" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">Voir les caméras →</button>
+  </div>
+  <div class="hero-cam">
+    <div class="cam-body">
+      <div class="cam-lens"></div>
+      <div class="cam-lbl">Argus Eco Ultra</div>
+      <div class="cam-st"><span class="cam-st-dot"></span>En ligne · 4K</div>
+    </div>
+  </div>
+  <div class="hero-proof">
+    <div><div class="proof-num" id="cnt1">0</div><div class="proof-label">Clients satisfaits</div></div>
+    <div class="proof-sep"></div>
+    <div><div class="proof-num">4K</div><div class="proof-label">Ultra HD</div></div>
+    <div class="proof-sep"></div>
+    <div><div class="proof-num">24/7</div><div class="proof-label">Surveillance</div></div>
+    <div class="proof-sep"></div>
+    <div><div class="proof-num" id="cnt2">0</div><div class="proof-label">Ans d'expérience</div></div>
+  </div>
+</section>
+
+<!-- WHY -->
+<section class="sec sec-alt" id="why-us">
+  <div class="sec-head">
+    <div class="sec-lbl">Notre différence</div>
+    <h2 class="sec-title">Pourquoi choisir<br>Volt Vision ?</h2>
+    <p class="sec-sub">Des solutions sur-mesure, installées par des pros. Fiabilité garantie.</p>
+  </div>
+  <div class="g4">
+    <div class="why-card rev"><div class="wi">🎯</div><h3>Qualité 4K Ultra HD</h3><p>Image cristalline de jour comme de nuit. Vision nocturne couleur sur tous nos modèles.</p></div>
+    <div class="why-card rev" style="transition-delay:.08s"><div class="wi">⚡</div><h3>Installation rapide</h3><p>Notre équipe installe votre système en demi-journée. Zéro tracas, tout compris.</p></div>
+    <div class="why-card rev" style="transition-delay:.16s"><div class="wi">🛡️</div><h3>Support réactif</h3><p>Disponibles même après l'installation. On répond vite et on assure le suivi.</p></div>
+    <div class="why-card rev" style="transition-delay:.24s"><div class="wi">📱</div><h3>App smartphone</h3><p>Surveillez votre maison depuis n'importe où dans le monde, en temps réel.</p></div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="sec" id="services">
+  <div class="sec-head">
+    <div class="sec-lbl">Ce qu'on fait</div>
+    <h2 class="sec-title">Nos services</h2>
+    <p class="sec-sub">De la consultation à la maintenance, on gère tout de A à Z.</p>
+  </div>
+  <div class="g4">
+    <div class="svc-card rev"><div class="svc-icon">🔧</div><h3>Installation</h3><p>Pose professionnelle à domicile, rapide et soignée.</p></div>
+    <div class="svc-card rev" style="transition-delay:.08s"><div class="svc-icon">📡</div><h3>Surveillance</h3><p>Accès temps réel 24/7 depuis votre smartphone.</p></div>
+    <div class="svc-card rev" style="transition-delay:.16s"><div class="svc-icon">🔄</div><h3>Maintenance</h3><p>Entretien et optimisation régulière de vos équipements.</p></div>
+    <div class="svc-card rev" style="transition-delay:.24s"><div class="svc-icon">💬</div><h3>Consultation</h3><p>Audit de vos besoins et recommandations sur-mesure.</p></div>
+  </div>
+</section>
+
+<!-- PRODUCTS -->
+<section class="sec sec-alt" id="products">
+  <div class="sec-head">
+    <div class="sec-lbl">Notre matériel</div>
+    <h2 class="sec-title">Caméras haut de gamme</h2>
+    <p class="sec-sub">Sélectionnées pour leur fiabilité, leurs performances et leur facilité d'utilisation.</p>
+  </div>
+  <div class="filter-bar">
+    <button class="fbtn active" data-filter="all">Toutes</button>
+    <button class="fbtn" data-filter="solar">Solaire</button>
+    <button class="fbtn" data-filter="wired">Filaire / Wi-Fi</button>
+  </div>
+  <div class="prod-grid" id="prodGrid">
+    <div class="prod-card rev" data-cat="solar">
+      <div class="pthumb"><span class="pbadge">Solaire</span>
+        <img src="images/argus-eco-ultra.webp" alt="Argus Eco Ultra" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <div class="pthumb-icon" style="display:none">📷</div>
+      </div>
+      <div class="pbody"><div class="pbrand">Reolink</div><h3>Argus Eco Ultra</h3>
+        <p>4K solaire avec vision nocturne couleur et détection IA. Aucun câble requis.</p>
+        <div class="pfoot"><div class="pprice">199€ <small>installation incluse</small></div><button class="pbtn" onclick="openProdModal('solar')">Détails</button></div>
+      </div>
+    </div>
+    <div class="prod-card rev" style="transition-delay:.1s" data-cat="wired">
+      <div class="pthumb"><span class="pbadge">Wi-Fi</span>
+        <img src="images/lumus-pro.png" alt="Lumus Pro" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <div class="pthumb-icon" style="display:none">📷</div>
+      </div>
+      <div class="pbody"><div class="pbrand">Reolink</div><h3>Lumus Pro</h3>
+        <p>4K filaire Wi-Fi, ouverture F1.6. Détection personne, véhicule et animal.</p>
+        <div class="pfoot"><div class="pprice">230€ <small>installation incluse</small></div><button class="pbtn" onclick="openProdModal('wired')">Détails</button></div>
+      </div>
+    </div>
+  </div>
+  <!-- CONFIGURATEUR -->
+  <div class="config-wrap rev">
+    <h3>🧾 Devis personnalisé</h3>
+    <p class="csub">Estimez votre installation en temps réel. Devis personnalisé sous 24h.</p>
+    <div class="config-grid">
+      <div>
+        <div class="cf">
+          <label>Type de caméra</label>
+          <div class="sel-wrap"><span class="sel-icon">📷</span>
+          <select id="cfgType" onchange="updateConfig()">
+            <option value="199">Solaire — Argus Eco Ultra (199€/cam)</option>
+            <option value="230">Filaire — Lumus Pro (230€/cam)</option>
+          </select></div>
+        </div>
+        <div class="cf">
+          <label>Nombre de caméras</label>
+          <input type="number" id="cfgCount" min="1" max="20" value="2" oninput="updateConfig()">
+        </div>
+        <div class="cf">
+          <label>Installation</label>
+          <div class="sel-wrap"><span class="sel-icon">🔧</span>
+          <select id="cfgInstall" onchange="updateConfig()">
+            <option value="0">Sans installation — Je pose moi-même</option>
+            <option value="80">Avec installation — +80€ (posée par nos techniciens)</option>
+          </select></div>
+        </div>
+        <div class="cf">
+          <label>Type de logement <span style="color:var(--muted);font-weight:400;font-size:.72rem;">(info uniquement)</span></label>
+          <div class="sel-wrap"><span class="sel-icon">🏠</span>
+          <select id="cfgHome">
+            <option>Appartement</option>
+            <option>Maison individuelle</option>
+            <option>Villa / Grand espace</option>
+          </select></div>
+        </div>
+        <div class="cf">
+          <label>Ville <span style="color:var(--orange);font-weight:700;font-size:.72rem;">· Frais de déplacement inclus</span></label>
+          <div class="sel-wrap"><span class="sel-icon">📍</span>
+          <select id="cfgVille" onchange="updateConfig()">
+            <option value="" disabled selected>Sélectionnez votre ville</option>
+            <option value="0">Cayenne</option>
+            <option value="0">Matoury</option>
+            <option value="0">Rémire-Montjoly</option>
+            <option value="20">Montsinéry-Tonnegrande</option>
+            <option value="30">Roura</option>
+            <option value="40">Kourou</option>
+            <option value="60">Sinnamary</option>
+            <option value="80">Iracoubo</option>
+            <option value="80">Régina</option>
+            <option value="100">Mana</option>
+            <option value="120">Awala-Yalimapo</option>
+            <option value="150">Saint-Laurent-du-Maroni</option>
+            <option value="150">Saint-Georges-de-l'Oyapock</option>
+            <option value="200">Grand-Santi</option>
+            <option value="200">Apatou</option>
+            <option value="200">Ouanary</option>
+            <option value="250">Papaichton</option>
+            <option value="250">Camopi</option>
+            <option value="300">Maripasoula</option>
+            <option value="300">Saül</option>
+          </select></div>
+        </div>
+        <div class="cf">
+          <label>Abonnement mensuel</label>
+          <div class="sel-wrap"><span class="sel-icon">⭐</span>
+          <select id="cfgPlan" onchange="updateConfig()">
+            <option value="0">Aucun abonnement</option>
+            <option value="9.99">Starter — 9,99€/mois</option>
+            <option value="19.99">Essentiel — 19,99€/mois</option>
+            <option value="39.99">Premium — 39,99€/mois</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="cfg-sum">
+        <h4>📋 Votre installation</h4>
+        <div class="sum-line"><span id="cfgTL">2× Argus Eco Ultra</span><span id="cfgCP">398€</span></div>
+        <div class="sum-line"><span>🔧 Installation</span><span id="cfgInstallDisplay" style="color:var(--muted2)">—</span></div>
+        <div class="sum-line"><span>📍 Ville</span><span id="cfgVilleDisplay" style="color:var(--accent)">—</span></div>
+        <div class="sum-line"><span>🚗 Frais de déplacement</span><span id="cfgHP" style="color:var(--muted2)">Sélectionnez une ville</span></div>
+        <div class="sum-line"><span>Abonnement mensuel</span><span id="cfgPL">—</span></div>
+        <div class="sum-line"><span style="font-weight:600">Total estimation</span><span class="sum-total" id="cfgTotal">—</span></div>
+        <button class="btn btn-acc" style="width:100%;margin-top:16px;border-radius:12px;padding:13px;" onclick="openQuoteFromConfig()">Envoyer cette demande →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PACKS -->
+<section class="sec" id="packs">
+  <div class="sec-head">
+    <div class="sec-lbl">Nos offres</div>
+    <h2 class="sec-title">Packs caméras</h2>
+    <p class="sec-sub">Choisissez le pack qui correspond à votre budget et vos besoins.</p>
+  </div>
+  <div class="g4">
+    <div class="pack-card rev">
+      <div class="pack-icon">📦</div>
+      <h3>Pack Caméra Seule</h3>
+      <div style="font-family:var(--font-h);font-size:1.6rem;font-weight:800;color:var(--accent);margin-bottom:4px;">199€ <small style="font-size:.8rem;font-weight:400;color:var(--muted2);">/unité</small></div>
+      <div style="font-size:.75rem;color:var(--orange);font-weight:600;margin-bottom:14px;">🚚 Livraison selon zone</div>
+      <p style="margin-bottom:16px;">Idéal pour les petits budgets ou ceux qui préfèrent installer eux-mêmes.</p>
+      <div class="cf" style="margin-bottom:16px;">
+        <label>Type de caméra</label>
+        <div class="sel-wrap"><span class="sel-icon">📷</span>
+        <select id="pack1Type">
+          <option value="Solaire — Argus Eco Ultra">☀️ Solaire — Argus Eco Ultra</option>
+          <option value="Filaire — Lumus Pro">🔌 Filaire — Lumus Pro</option>
+        </select></div>
+      </div>
+      <button class="btn btn-acc" style="border-radius:12px;padding:12px 28px;width:100%;justify-content:center;" onclick="checkLoginThenQuote('Caméra seule — 199€/unité — '+document.getElementById('pack1Type').value)">Demander un devis</button>
+    </div>
+    <div class="pack-card rev" style="transition-delay:.08s">
+      <div class="pack-icon">📷</div>
+      <h3>Pack 1 Caméra + Installation</h3>
+      <div style="font-family:var(--font-h);font-size:1.6rem;font-weight:800;color:var(--accent);margin-bottom:4px;">À partir de 279€</div>
+      <div style="font-size:.75rem;color:var(--orange);font-weight:600;margin-bottom:14px;">🚚 Livraison + installation incluse</div>
+      <p style="margin-bottom:16px;">Une caméra posée par nos techniciens. Prête à l'emploi.</p>
+      <div class="cf" style="margin-bottom:16px;">
+        <label>Type de caméra</label>
+        <div class="sel-wrap"><span class="sel-icon">📷</span>
+        <select id="pack2Type">
+          <option value="Solaire — Argus Eco Ultra">☀️ Solaire — Argus Eco Ultra</option>
+          <option value="Filaire — Lumus Pro">🔌 Filaire — Lumus Pro</option>
+        </select></div>
+      </div>
+      <button class="btn btn-acc" style="border-radius:12px;padding:12px 28px;width:100%;justify-content:center;" onclick="checkLoginThenQuote('1 Caméra + Installation — à partir de 279€ — '+document.getElementById('pack2Type').value)">Demander un devis</button>
+    </div>
+    <div class="pack-card rev" style="border:1px solid var(--accent);position:relative;transition-delay:.16s">
+      <div style="position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,var(--accent),var(--accent2));color:#000;font-size:.7rem;font-weight:800;font-family:var(--font-h);padding:4px 16px;border-radius:99px;white-space:nowrap;">⭐ Populaire</div>
+      <div class="pack-icon">📷📷</div>
+      <h3>Pack 2 Caméras + Installation</h3>
+      <div style="font-family:var(--font-h);font-size:1.6rem;font-weight:800;color:var(--accent);margin-bottom:4px;">À partir de 399€</div>
+      <div style="font-size:.75rem;color:var(--orange);font-weight:600;margin-bottom:14px;">🚚 Livraison + installation incluse</div>
+      <p style="margin-bottom:16px;">Deux caméras installées. Entrée + garage ou deux points stratégiques.</p>
+      <div class="cf" style="margin-bottom:16px;">
+        <label>Type de caméra</label>
+        <div class="sel-wrap"><span class="sel-icon">📷</span>
+        <select id="pack3Type">
+          <option value="Solaire — Argus Eco Ultra">☀️ Solaire — Argus Eco Ultra</option>
+          <option value="Filaire — Lumus Pro">🔌 Filaire — Lumus Pro</option>
+        </select></div>
+      </div>
+      <button class="btn btn-acc" style="border-radius:12px;padding:12px 28px;width:100%;justify-content:center;" onclick="checkLoginThenQuote('2 Caméras + Installation — à partir de 399€ — '+document.getElementById('pack3Type').value)">Demander un devis</button>
+    </div>
+    <div class="pack-card rev" style="transition-delay:.24s">
+      <div class="pack-icon">📷📷📷</div>
+      <h3>Pack 3 Caméras + Installation</h3>
+      <div style="font-family:var(--font-h);font-size:1.6rem;font-weight:800;color:var(--accent);margin-bottom:4px;">À partir de 499€</div>
+      <div style="font-size:.75rem;color:var(--orange);font-weight:600;margin-bottom:14px;">🚚 Livraison + installation incluse</div>
+      <p style="margin-bottom:16px;">Surveillance complète. Trois caméras posées, câblées et configurées.</p>
+      <div class="cf" style="margin-bottom:16px;">
+        <label>Type de caméra</label>
+        <div class="sel-wrap"><span class="sel-icon">📷</span>
+        <select id="pack4Type">
+          <option value="Solaire — Argus Eco Ultra">☀️ Solaire — Argus Eco Ultra</option>
+          <option value="Filaire — Lumus Pro">🔌 Filaire — Lumus Pro</option>
+        </select></div>
+      </div>
+      <button class="btn btn-acc" style="border-radius:12px;padding:12px 28px;width:100%;justify-content:center;" onclick="checkLoginThenQuote('3 Caméras + Installation — à partir de 499€ — '+document.getElementById('pack4Type').value)">Demander un devis</button>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="sec sec-alt" id="subscriptions">
+  <div class="sec-head center">
+    <div class="sec-lbl">Abonnements</div>
+    <h2 class="sec-title">Choisissez votre plan</h2>
+    <p class="sec-sub">Sans engagement. Résiliable à tout moment.</p>
+  </div>
+  <div class="pricing-wrap">
+    <div class="plan rev">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price">9,99€<small>/mois</small></div>
+      <div class="plan-desc">Pour démarrer en douceur.</div><hr>
+      <ul><li>Configuration simple</li><li>Notifications basiques</li><li>Support standard</li></ul>
+      <button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Commencer</button>
+    </div>
+    <div class="plan featured rev" style="transition-delay:.1s">
+      <div class="plan-chip">⭐ Le plus choisi</div>
+      <div class="plan-name">Essentiel</div>
+      <div class="plan-price">19,99€<small>/mois</small></div>
+      <div class="plan-desc">Le meilleur rapport qualité/prix.</div><hr>
+      <ul><li>Configuration avancée</li><li>Alertes intelligentes</li><li>Support prioritaire</li><li>Multi-appareils</li><li>Historique 30 jours</li></ul>
+      <button class="btn btn-acc" style="width:100%;justify-content:center;border-radius:12px;" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Choisir ce plan</button>
+    </div>
+    <div class="plan rev" style="transition-delay:.2s">
+      <div class="plan-name">Premium</div>
+      <div class="plan-price">39,99€<small>/mois</small></div>
+      <div class="plan-desc">Protection maximale, tout inclus.</div><hr>
+      <ul><li>Tout inclus</li><li>Assistance à distance</li><li>Intervention rapide</li><li>Maintenance incluse</li><li>Historique 90 jours</li></ul>
+      <button class="btn btn-ghost" style="width:100%;justify-content:center;" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Commencer</button>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="sec" id="faq">
+  <div class="sec-head center"><div class="sec-lbl">FAQ</div><h2 class="sec-title">Questions fréquentes</h2></div>
+  <div class="faq-wrap">
+    <div class="faq-item rev"><button class="faq-q">Est-ce que quelqu'un vient installer à domicile ?<span class="faq-icon">+</span></button><div class="faq-ans"><p>Oui, nos techniciens se déplacent chez vous partout en Guyane. Ils gèrent l'installation complète de A à Z.</p></div></div>
+    <div class="faq-item rev"><button class="faq-q">Ça fonctionne sans connexion wifi ?<span class="faq-icon">+</span></button><div class="faq-ans"><p>Certains modèles stockent les vidéos sur carte SD locale sans wifi. Nos conseillers vous orientent selon votre situation.</p></div></div>
+    <div class="faq-item rev"><button class="faq-q">Puis-je voir les images depuis mon téléphone ?<span class="faq-icon">+</span></button><div class="faq-ans"><p>Oui, accès en temps réel depuis votre smartphone partout dans le monde via l'application dédiée.</p></div></div>
+    <div class="faq-item rev"><button class="faq-q">Les caméras fonctionnent-elles la nuit ?<span class="faq-icon">+</span></button><div class="faq-ans"><p>Absolument. Vision nocturne couleur sur tous nos modèles — image nette même dans l'obscurité totale.</p></div></div>
+    <div class="faq-item rev"><button class="faq-q">Quel délai d'intervention après commande ?<span class="faq-icon">+</span></button><div class="faq-ans"><p>En général 48 à 72h après validation. L'installation prend 2 à 4h selon le nombre de caméras.</p></div></div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section class="sec sec-alt" id="reviews">
+  <div class="sec-head center">
+    <div class="sec-lbl">Témoignages</div>
+    <h2 class="sec-title">Ce que disent nos clients</h2>
+    <div class="avg-badge" id="avgBadge">⭐ Note moyenne : 5.0 / 5</div>
+  </div>
+  <div class="review-grid" id="reviewsContainer">
+    <div class="rev-card rev"><div class="rev-stars">★★★★★</div><blockquote>"Installation rapide et efficace. Le technicien était professionnel et tout a été expliqué clairement."</blockquote><cite>— Marie T., Pointe-à-Pitre</cite></div>
+    <div class="rev-card rev" style="transition-delay:.07s"><div class="rev-stars">★★★★★</div><blockquote>"App très simple. Je vois ma maison depuis mon travail en métropole. Parfait !"</blockquote><cite>— Jean-Claude M., Basse-Terre</cite></div>
+    <div class="rev-card rev" style="transition-delay:.14s"><div class="rev-stars">★★★★☆</div><blockquote>"Bon rapport qualité-prix. Image 4K impressionnante même la nuit. Je recommande."</blockquote><cite>— Sandra P., Le Gosier</cite></div>
+  </div>
+  <div class="rev-form">
+    <h3>Laisser un avis</h3>
+    <p class="rsub">Votre retour aide les futurs clients et nous aide à progresser.</p>
+    <form id="reviewForm" onsubmit="addReview(event)">
+      <div class="ff"><label>Votre nom</label><input type="text" id="rName" placeholder="Jean Dupont" required></div>
+      <div class="ff"><label>Note</label>
+        <div class="star-pick" id="starPick">
+          <span onclick="setStars(1)">☆</span><span onclick="setStars(2)">☆</span><span onclick="setStars(3)">☆</span><span onclick="setStars(4)">☆</span><span onclick="setStars(5)">☆</span>
+        </div>
+        <input type="hidden" id="rStars">
+      </div>
+      <div class="ff"><label>Commentaire</label><textarea id="rText" rows="3" placeholder="Décrivez votre expérience..." required></textarea></div>
+      <button class="btn btn-acc" type="submit" style="width:100%;justify-content:center;border-radius:12px;padding:13px;">Publier mon avis</button>
+    </form>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="sec" id="contact">
+  <div class="sec-head"><div class="sec-lbl">Contact</div><h2 class="sec-title">Obtenez votre devis gratuit</h2></div>
+  <div class="contact-layout">
+    <div class="contact-side rev-l">
+      <h3>Parlons de votre projet</h3>
+      <p>Réponse sous 24h garantie. Devis 100% gratuit et sans engagement. Nos techniciens se déplacent chez vous partout en Guyane.</p>
+      <div class="phone-block"><span>📞</span><a href="tel:+590694983594">0694 98 35 94</a></div>
+      <div class="social-links">
+        <a href="https://www.tiktok.com" target="_blank" class="soc-link">🎵 TikTok</a>
+        <a href="https://www.instagram.com" target="_blank" class="soc-link">📸 Instagram</a>
+        <a href="https://www.facebook.com" target="_blank" class="soc-link">📘 Facebook</a>
+      </div>
+    </div>
+    <div class="contact-form-box rev-r">
+      <form onsubmit="sendContact(event)">
+        <div class="ff"><label>Nom complet</label><input type="text" name="nom" placeholder="Jean Dupont" required></div>
+        <div class="ff"><label>Email</label><input type="email" name="email" placeholder="jean@exemple.com" required></div>
+        <div class="ff"><label>Téléphone</label><input type="tel" name="telephone" placeholder="0694 00 00 00"></div>
+        <div class="ff">
+          <label>Ville</label>
+          <div class="sel-wrap"><span class="sel-icon">📍</span>
+          <select name="ville" required>
+            <option value="" disabled selected>Sélectionnez votre ville</option>
+            <option>Cayenne</option>
+            <option>Kourou</option>
+            <option>Saint-Laurent-du-Maroni</option>
+            <option>Matoury</option>
+            <option>Rémire-Montjoly</option>
+            <option>Maripasoula</option>
+            <option>Grand-Santi</option>
+            <option>Mana</option>
+            <option>Sinnamary</option>
+            <option>Iracoubo</option>
+            <option>Montsinéry-Tonnegrande</option>
+            <option>Roura</option>
+            <option>Régina</option>
+            <option>Saint-Georges-de-l'Oyapock</option>
+            <option>Apatou</option>
+            <option>Awala-Yalimapo</option>
+            <option>Papaichton</option>
+            <option>Saül</option>
+            <option>Ouanary</option>
+            <option>Camopi</option>
+          </select></div>
+        </div>
+        <div class="ff"><label>Votre besoin</label><textarea rows="4" name="message" placeholder="Décrivez votre projet..." required></textarea></div>
+        <button class="btn btn-acc" type="submit" style="width:100%;justify-content:center;border-radius:12px;padding:14px;font-size:1rem;">Envoyer ma demande →</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fbrand">Volt<em>Vision</em></div>
+  <p>© 2025 Volt Vision — Sécurité intelligente en Guyane</p>
+</footer>
+
+<div id="toast"></div>
+
+<!-- MODALS -->
+<div class="mbg" id="loginModal">
+  <div class="mbox">
+    <button class="mclose" onclick="closeModal('loginModal')">×</button>
+    <h3>Connexion</h3><p class="msub">Accédez à votre espace client Volt Vision.</p>
+    <div class="ff"><label>Email</label><input type="email" id="loginEmail" placeholder="email@exemple.com"></div>
+    <div class="ff"><label>Mot de passe</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+    <div class="mactions">
+      <button class="btn btn-acc" style="justify-content:center;border-radius:12px;padding:13px;" onclick="login()">Se connecter</button>
+      <button class="btn btn-ghost" style="justify-content:center;" onclick="closeModal('loginModal')">Annuler</button>
+    </div>
+    <div class="mfooter">Pas de compte ? <a href="#" onclick="switchModal('loginModal','signupModal')">S'inscrire</a> · <a href="#" onclick="switchModal('loginModal','forgotModal')">Mot de passe oublié ?</a></div>
+  </div>
+</div>
+<div class="mbg" id="signupModal">
+  <div class="mbox">
+    <button class="mclose" onclick="closeModal('signupModal')">×</button>
+    <h3>Créer un compte</h3><p class="msub">Rejoignez Volt Vision pour gérer vos devis.</p>
+    <div class="ff"><label>Nom d'utilisateur</label><input type="text" id="suUser" placeholder="votre_nom"></div>
+    <div class="ff"><label>Email</label><input type="email" id="suEmail" placeholder="email@exemple.com"></div>
+    <div class="ff"><label>Mot de passe</label><input type="password" id="suPass" placeholder="••••••••"></div>
+    <div class="mactions">
+      <button class="btn btn-acc" style="justify-content:center;border-radius:12px;padding:13px;" onclick="signup()">Créer mon compte</button>
+      <button class="btn btn-ghost" style="justify-content:center;" onclick="closeModal('signupModal')">Annuler</button>
+    </div>
+    <div class="mfooter">Déjà un compte ? <a href="#" onclick="switchModal('signupModal','loginModal')">Se connecter</a></div>
+  </div>
+</div>
+<div class="mbg" id="forgotModal">
+  <div class="mbox">
+    <button class="mclose" onclick="closeModal('forgotModal')">×</button>
+    <h3>Mot de passe oublié</h3><p class="msub">Entrez votre email pour recevoir un lien de réinitialisation.</p>
+    <div class="ff"><label>Email</label><input type="email" id="fEmail" placeholder="email@exemple.com"></div>
+    <div class="mactions">
+      <button class="btn btn-acc" style="justify-content:center;border-radius:12px;padding:13px;" onclick="resetPwd()">Envoyer le lien</button>
+      <button class="btn btn-ghost" style="justify-content:center;" onclick="closeModal('forgotModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="prodModal">
+  <div class="mbox wide">
+    <button class="mclose" onclick="closeModal('prodModal')">×</button>
+    <div class="prod-modal-layout">
+      <div class="pmi"><img id="pmImg" src="" alt=""></div>
+      <div>
+        <div style="font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;" id="pmBrand"></div>
+        <h3 style="font-family:var(--font-h);font-weight:800;font-size:1.4rem;margin-bottom:10px;" id="pmTitle"></h3>
+        <ul class="feat-list" id="pmFeats"></ul>
+        <div style="font-family:var(--font-h);font-size:1.5rem;font-weight:800;color:var(--accent);margin-bottom:20px;" id="pmPrice"></div>
+        <button class="btn btn-acc" style="border-radius:12px;padding:13px 28px;" onclick="closeModal('prodModal');document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Demander un devis →</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="mbg" id="quoteModal">
+  <div class="mbox">
+    <button class="mclose" onclick="closeModal('quoteModal')">×</button>
+    <h3>Demander un devis</h3><p class="msub" id="qPackLabel">Configuration personnalisée</p>
+    <div id="qDetails" style="background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.15);border-radius:14px;padding:16px 20px;margin-bottom:16px;font-size:.875rem;color:var(--muted2);"></div>
+    <div class="ff"><label>Votre nom</label><input type="text" id="qName" placeholder="Jean Dupont" required></div>
+    <div class="ff"><label>Téléphone / Email</label><input type="text" id="qContact" placeholder="0694... ou email@..." required></div>
+    <div class="ff">
+      <label>Ville</label>
+      <div class="sel-wrap"><span class="sel-icon">📍</span>
+      <select id="qVille" required>
+        <option value="" disabled selected>Sélectionnez votre ville</option>
+        <option>Cayenne</option>
+        <option>Kourou</option>
+        <option>Saint-Laurent-du-Maroni</option>
+        <option>Matoury</option>
+        <option>Rémire-Montjoly</option>
+        <option>Maripasoula</option>
+        <option>Grand-Santi</option>
+        <option>Mana</option>
+        <option>Sinnamary</option>
+        <option>Iracoubo</option>
+        <option>Montsinéry-Tonnegrande</option>
+        <option>Roura</option>
+        <option>Régina</option>
+        <option>Saint-Georges-de-l'Oyapock</option>
+        <option>Apatou</option>
+        <option>Awala-Yalimapo</option>
+        <option>Papaichton</option>
+        <option>Saül</option>
+        <option>Ouanary</option>
+        <option>Camopi</option>
+      </select></div>
+    </div>
+    <div class="mactions">
+      <button class="btn btn-acc" style="justify-content:center;border-radius:12px;padding:13px;" onclick="sendQuote()">Envoyer ma demande</button>
+      <button class="btn btn-ghost" style="justify-content:center;" onclick="closeModal('quoteModal')">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <nav class="dnav">
+    <div class="dnav-brand">Volt<em>Vision</em> <span style="color:var(--muted);font-size:.75rem;font-weight:400;margin-left:6px;">Espace client</span></div>
+    <div class="dnav-right">
+      <div style="text-align:right"><div style="font-weight:600;font-size:.875rem;" id="dUser">Utilisateur</div><div style="font-size:.72rem;color:var(--muted2);">Compte actif</div></div>
+      <div class="d-avatar" id="dAvatar">U</div>
+      <button class="btn btn-ghost" style="font-size:.78rem;padding:6px 14px;" onclick="logout()">Déconnexion</button>
+    </div>
+  </nav>
+  <div class="dash-body">
+    <div class="dash-welcome">
+      <h2>Bonjour, <span id="dGreet">Utilisateur</span> 👋</h2>
+      <p>Bienvenue dans votre espace client Volt Vision.</p>
+    </div>
+
+    <!-- Empty state : pas encore de caméra installée -->
+    <div class="dash-sec" style="text-align:center;padding:48px 28px;">
+      <div style="font-size:3.5rem;margin-bottom:16px;">📷</div>
+      <h3 style="justify-content:center;font-size:1.1rem;margin-bottom:8px;">Aucune caméra installée pour l'instant</h3>
+      <p style="color:var(--muted2);font-size:.875rem;max-width:420px;margin:0 auto 28px;line-height:1.7;">Votre installation n'a pas encore été effectuée. Demandez un devis gratuit et nos techniciens interviennent sous 48h.</p>
+      <button class="btn btn-acc" style="border-radius:12px;padding:13px 28px;" onclick="closeDash();document.getElementById('contact').scrollIntoView({behavior:'smooth'})">Demander mon installation →</button>
+    </div>
+
+    <!-- Abonnement -->
+    <div class="dash-sec" style="margin-top:20px;">
+      <h3>📋 Mon abonnement</h3>
+      <div style="background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:20px;margin-top:8px;">
+        <p style="color:var(--muted2);font-size:.875rem;margin-bottom:16px;">Vous n'avez pas encore d'abonnement actif. Choisissez un plan pour accéder à la surveillance en temps réel, aux alertes intelligentes et au support prioritaire.</p>
+        <button class="btn btn-acc" style="border-radius:12px;padding:11px 24px;font-size:.875rem;" onclick="closeDash();document.getElementById('subscriptions').scrollIntoView({behavior:'smooth'})">Voir les abonnements</button>
+      </div>
+    </div>
+
+    <!-- Contact support -->
+    <div class="dash-sec" style="margin-top:20px;">
+      <h3>💬 Besoin d'aide ?</h3>
+      <p style="color:var(--muted2);font-size:.875rem;margin-bottom:16px;">Notre équipe est disponible pour répondre à toutes vos questions.</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <a href="tel:+590694983594" class="btn btn-ghost" style="font-size:.875rem;padding:10px 20px;">📞 0694 98 35 94</a>
+        <button class="btn btn-ghost" style="font-size:.875rem;" onclick="closeDash();document.getElementById('contact').scrollIntoView({behavior:'smooth'})">✉️ Envoyer un message</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* PARTICLE NETWORK */
+(function(){
+  const cv=document.getElementById('vv-canvas'),ctx=cv.getContext('2d');
+  let W,H,pts=[],mx=-9e4,my=-9e4;
+  const N=100,MD=145,MR=190;
+  const PAL=[[0,212,255],[0,100,255],[80,40,255],[160,0,255],[80,40,255],[0,100,255]];
+  let ct=0;
+  function lc(t){const s=PAL.length-1,i=Math.floor(t*s),f=t*s-i,a=PAL[Math.min(i,s)],b=PAL[Math.min(i+1,s)];return[a[0]+(b[0]-a[0])*f|0,a[1]+(b[1]-a[1])*f|0,a[2]+(b[2]-a[2])*f|0];}
+  function sz(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+  sz();addEventListener('resize',()=>{sz();init();});
+  addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+  function P(){this.x=Math.random()*W;this.y=Math.random()*H;this.vx=(Math.random()-.5)*.5;this.vy=(Math.random()-.5)*.5;this.r=1.5+Math.random()*2;this.a=.4+Math.random()*.5;this.o=Math.random();}
+  P.prototype.u=function(){
+    this.x+=this.vx;this.y+=this.vy;
+    if(this.x<0||this.x>W)this.vx*=-1;if(this.y<0||this.y>H)this.vy*=-1;
+    const dx=this.x-mx,dy=this.y-my,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<MR){const f=(MR-d)/MR*.013;this.vx+=dx*f;this.vy+=dy*f;const sp=Math.hypot(this.vx,this.vy);if(sp>2.2){this.vx=this.vx/sp*2.2;this.vy=this.vy/sp*2.2;}}
+  };
+  function init(){pts=[];for(let i=0;i<N;i++)pts.push(new P());}
+  init();
+  function draw(){
+    ctx.clearRect(0,0,W,H);ct=(ct+.00007)%1;pts.forEach(p=>p.u());
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const a=pts[i],b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);
+      if(d<MD){const op=(1-d/MD)*.38,[r1,g1,b1]=lc((ct+a.o*.15)%1),[r2,g2,b2]=lc((ct+b.o*.15)%1);
+        const gr=ctx.createLinearGradient(a.x,a.y,b.x,b.y);gr.addColorStop(0,`rgba(${r1},${g1},${b1},${op})`);gr.addColorStop(1,`rgba(${r2},${g2},${b2},${op})`);
+        ctx.beginPath();ctx.strokeStyle=gr;ctx.lineWidth=.9;ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+    }
+    pts.forEach(p=>{const[r,g,b]=lc((ct+p.o*.2)%1);
+      const grd=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*5);grd.addColorStop(0,`rgba(${r},${g},${b},${p.a*.55})`);grd.addColorStop(1,`rgba(${r},${g},${b},0)`);
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r*5,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(${r},${g},${b},${p.a})`;ctx.fill();});
+    requestAnimationFrame(draw);
+  }draw();
+})();
+
+/* CUSTOM CURSOR */
+const cdEl=document.getElementById('curDot'),crEl=document.getElementById('curRing');
+let mx2=0,my2=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx2=e.clientX;my2=e.clientY;});
+(function loop(){rx+=(mx2-rx)*.18;ry+=(my2-ry)*.18;cdEl.style.cssText=`position:fixed;left:${mx2}px;top:${my2}px;z-index:9999;pointer-events:none;`;crEl.style.cssText=`position:fixed;left:${rx}px;top:${ry}px;z-index:9998;pointer-events:none;`;requestAnimationFrame(loop);})();
+document.querySelectorAll('button,a,.prod-card').forEach(el=>{el.addEventListener('mouseenter',()=>{crEl.querySelector('.cur-ring').style.cssText='width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(0,212,255,.8);transform:translate(-50%,-50%) scale(1.6);transition:all .12s;';});el.addEventListener('mouseleave',()=>{crEl.querySelector('.cur-ring').style.cssText='width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(0,212,255,.5);transform:translate(-50%,-50%) scale(1);transition:all .12s;';});});
+
+/* NAV SCROLL */
+window.addEventListener('scroll',()=>document.getElementById('nav').classList.toggle('scrolled',scrollY>40));
+
+/* SCROLL REVEAL */
+document.querySelectorAll('.rev,.rev-l,.rev-r').forEach(el=>{new IntersectionObserver(([e])=>{if(e.isIntersecting)el.classList.add('vis');},{threshold:.08}).observe(el);});
+
+/* TYPEWRITER */
+const words=['vraiment','pour vous','en 4K','dès aujourd\'hui'];let wi=0,ci=0,del=false;
+const tw=document.getElementById('typedWord');
+setInterval(()=>{if(!del){if(ci<words[wi].length){tw.textContent=words[wi].slice(0,++ci);}else{if(ci===words[wi].length)del=true;}}else{if(ci>0){tw.textContent=words[wi].slice(0,--ci);}else{del=false;wi=(wi+1)%words.length;}}},del?55:95);
+
+/* COUNTERS */
+function animCnt(el,max,sfx=''){let v=0;const iv=setInterval(()=>{v=Math.min(v+max/60,max);el.textContent=Math.floor(v)+sfx;if(v>=max)clearInterval(iv);},24);}
+new IntersectionObserver(([e])=>{if(e.isIntersecting){animCnt(document.getElementById('cnt1'),120,'+');animCnt(document.getElementById('cnt2'),5,'+');}},{threshold:.3}).observe(document.getElementById('hero'));
+
+/* PRODUCT FILTER */
+document.querySelectorAll('.fbtn').forEach(b=>{b.addEventListener('click',()=>{document.querySelectorAll('.fbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');const f=b.dataset.filter;document.querySelectorAll('.prod-card').forEach(c=>{c.style.display=(f==='all'||c.dataset.cat===f)?'':'none';});});});
+
+/* PRODUCT MODAL */
+const PRODS={solar:{img:'images/argus-eco-ultra.webp',brand:'Reolink',title:'Argus Eco Ultra',price:'À partir de 199€ — installation incluse',feats:['4K 8MP Ultra HD','Vision nocturne couleur','Panneau solaire intégré','Détection intelligente IA','App mobile incluse','Installation comprise']},wired:{img:'images/lumus-pro.png',brand:'Reolink',title:'Lumus Pro',price:'À partir de 230€ — installation incluse',feats:['Vidéo 4K 8MP UHD','Grande ouverture F1.6','Wi-Fi 2.4 & 5 GHz','Détection personne / véhicule','Alertes temps réel','Installation comprise']}};
+function openProdModal(t){const d=PRODS[t];document.getElementById('pmImg').src=d.img;document.getElementById('pmBrand').textContent=d.brand;document.getElementById('pmTitle').textContent=d.title;document.getElementById('pmPrice').textContent=d.price;document.getElementById('pmFeats').innerHTML=d.feats.map(f=>`<li>${f}</li>`).join('');openModal('prodModal');}
+
+/* CONFIGURATOR */
+function updateConfig(){
+  const n=Math.max(1,parseInt(document.getElementById('cfgCount').value)||1);
+  const cp=parseInt(document.getElementById('cfgType').value);
+  const pp=parseFloat(document.getElementById('cfgPlan').value)||0;
+  const install=parseInt(document.getElementById('cfgInstall').value);
+  const sel=document.getElementById('cfgType');
+  const lbl=sel.options[sel.selectedIndex].text.split(' — ')[0];
+  const villeEl=document.getElementById('cfgVille');
+  const ville=villeEl.value!==''?villeEl.options[villeEl.selectedIndex].text:'';
+  const travel=villeEl.value!==''?parseInt(villeEl.value):null;
+
+  // Caméras
+  document.getElementById('cfgTL').textContent=`${n}× ${lbl}`;
+  document.getElementById('cfgCP').textContent=`${n*cp}€`;
+
+  // Installation
+  const installEl=document.getElementById('cfgInstallDisplay');
+  if(install===0){
+    installEl.textContent='Sans installation';
+    installEl.style.color='var(--muted2)';
+  } else {
+    installEl.textContent=`+${install}€ ✓`;
+    installEl.style.color='var(--green)';
+  }
+
+  // Plan
+  document.getElementById('cfgPL').textContent=pp>0?`${pp}€/mois`:'—';
+
+  // Ville + déplacement
+  if(travel===null){
+    document.getElementById('cfgVilleDisplay').textContent='—';
+    document.getElementById('cfgHP').textContent='Sélectionnez une ville';
+    document.getElementById('cfgHP').style.color='var(--muted2)';
+    document.getElementById('cfgTotal').textContent='—';
+  } else {
+    document.getElementById('cfgVilleDisplay').textContent=ville;
+    document.getElementById('cfgHP').textContent=travel===0?'Inclus 🎉':`+${travel}€`;
+    document.getElementById('cfgHP').style.color=travel===0?'var(--green)':'var(--orange)';
+    document.getElementById('cfgTotal').textContent=`${n*cp+install+travel}€`;
+  }
+}
+updateConfig();
+document.getElementById('cfgVille').addEventListener('change', updateConfig);
+document.getElementById('cfgInstall').addEventListener('change', updateConfig);
+
+function openQuoteFromConfig(){
+  const n=Math.max(1,parseInt(document.getElementById('cfgCount').value)||1);
+  const cp=parseInt(document.getElementById('cfgType').value);
+  const install=parseInt(document.getElementById('cfgInstall').value);
+  const villeEl=document.getElementById('cfgVille');
+  const ville=villeEl.value!==''?villeEl.options[villeEl.selectedIndex].text:'';
+  const travel=villeEl.value!==''?parseInt(villeEl.value):null;
+  const home=document.getElementById('cfgHome').options[document.getElementById('cfgHome').selectedIndex].text;
+  const sel=document.getElementById('cfgType');
+  const lbl=sel.options[sel.selectedIndex].text.split(' — ')[0];
+  const installSel=document.getElementById('cfgInstall');
+  const installLbl=installSel.options[installSel.selectedIndex].text.split(' — ')[0];
+
+  if(!ville){
+    document.getElementById('cfgVille').focus();
+    showToast('Sélectionnez votre ville 📍');
+    return;
+  }
+  const total=n*cp+install+travel;
+  const travelTxt=travel===0?'Déplacement inclus 🎉':`Frais déplacement : +${travel}€`;
+  document.getElementById('qPackLabel').textContent='Devis personnalisé';
+  document.getElementById('qDetails').innerHTML=`📦 <strong>${n}× ${lbl}</strong> · 🔧 ${installLbl} · 🏠 ${home} · 📍 <strong>${ville}</strong> · ${travelTxt} · Total estimé : <strong style="color:var(--accent)">${total}€</strong>`;
+  const qv=document.getElementById('qVille');
+  for(let o of qv.options){ if(o.text===ville){ o.selected=true; break; } }
+  openModal('quoteModal');
+}
+
+/* FORMSPREE */
+const FORMSPREE_URL='https://formspree.io/f/mdapnzdz';
+async function sendToFormspree(data,successMsg,onSuccess){
+  try{
+    const res=await fetch(FORMSPREE_URL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(data)});
+    if(res.ok){onSuccess&&onSuccess();successMsg&&showToast(successMsg);}
+    else{showToast("Erreur d'envoi, réessaie ou appelle-nous 📞");}
+  }catch(err){showToast("Erreur réseau, réessaie plus tard.");}
+}
+
+/* ════ EMAILJS ════ */
+const EJS_SERVICE_ID  = 'service_55ufgyq';
+const EJS_TEMPLATE_ID = 'template_r9digrh';
+const EJS_PUBLIC_KEY  = 'UOR0bs3karOztA3wy';
+(function(){ if(typeof emailjs!=='undefined') emailjs.init({publicKey:EJS_PUBLIC_KEY}); })();
+
+/* AUTH */
+let loggedIn=false, curUser='', curEmail='';
+
+function handleAuthClick(){
+  if(loggedIn) openDash(curUser);
+  else openModal('loginModal');
+}
+
+function updateNavAuth(){
+  const label = loggedIn ? `👤 ${curUser}` : 'Se connecter';
+  ['navAuthBtn','mmAuthBtn'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=label; });
+}
+
+function login(){
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value;
+  if(!email||!pass){ shake('loginModal'); return; }
+  loggedIn=true;
+  curEmail=email;
+  curUser=email.split('@')[0];
+  closeModal('loginModal');
+  updateNavAuth();
+  openDash(curUser);
+  showToast('Connexion réussie ! 🎉');
+}
+
+function signup(){
+  const u=document.getElementById('suUser').value;
+  const e=document.getElementById('suEmail').value;
+  const p=document.getElementById('suPass').value;
+  if(!u||!e||!p){ shake('signupModal'); return; }
+  sendToFormspree(
+    {_subject:'🆕 Nouvelle inscription — Volt Vision', type:'Inscription', nom:u, email:e},
+    'Compte créé ! Connecte-toi maintenant 👋',
+    ()=>{ closeModal('signupModal'); setTimeout(()=>openModal('loginModal'),300); }
+  );
+}
+
+function resetPwd(){
+  const e=document.getElementById('fEmail').value;
+  if(e){
+    sendToFormspree(
+      {_subject:'🔑 Réinitialisation MDP — Volt Vision', type:'Reset MDP', email:e},
+      'Email envoyé 📬',
+      ()=>closeModal('forgotModal')
+    );
+  } else shake('forgotModal');
+}
+
+function openDash(u){
+  ['dUser','dGreet'].forEach(id=>document.getElementById(id).textContent=u);
+  document.getElementById('dAvatar').textContent=u[0].toUpperCase();
+  document.getElementById('dashboard').style.display='block';
+  document.body.style.overflow='hidden';
+}
+function closeDash(){ document.getElementById('dashboard').style.display='none'; document.body.style.overflow=''; }
+function logout(){ loggedIn=false; curUser=''; curEmail=''; updateNavAuth(); closeDash(); showToast('Déconnecté 👋'); }
+
+/* MODALS */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function switchModal(a,b){ closeModal(a); setTimeout(()=>openModal(b),200); }
+document.querySelectorAll('.mbg').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('open'); }));
+function shake(id){ const b=document.querySelector('#'+id+' .mbox'); b.style.animation='none'; requestAnimationFrame(()=>{ b.style.animation='shake .4s ease'; }); }
+
+/* QUOTE */
+function checkLoginThenQuote(pack){
+  if(!loggedIn){openModal('loginModal');return;}
+  document.getElementById('qPackLabel').textContent='Pack '+pack;
+  document.getElementById('qDetails').innerHTML=`📦 <strong>Pack ${pack}</strong>`;
+  openModal('quoteModal');
+}
+function sendQuote(){
+  const name=document.getElementById('qName').value;
+  const contact=document.getElementById('qContact').value;
+  const ville=document.getElementById('qVille').value;
+  const details=document.getElementById('qDetails').textContent;
+  if(!name||!contact||!ville){shake('quoteModal');showToast('Remplis tous les champs 👆');return;}
+  sendToFormspree(
+    {_subject:'📦 Nouvelle demande de devis — Volt Vision', type:'Devis', nom:name, contact, ville, details, compte:curUser||'Non connecté'},
+    'Demande envoyée ! Réponse sous 24h ✅',
+    ()=>closeModal('quoteModal')
+  );
+}
+
+/* CONTACT */
+function sendContact(e){
+  e.preventDefault();
+  const fields = Object.fromEntries(new FormData(e.target));
+  sendToFormspree(
+    { _subject: '✉️ Nouveau message — Volt Vision', type: 'Contact', ...fields },
+    'Message envoyé ! Réponse sous 24h ✅',
+    ()=>e.target.reset()
+  );
+}
+
+/* REVIEWS */
+let ts=15,tr=3;
+function setStars(n){document.getElementById('rStars').value=n;document.querySelectorAll('#starPick span').forEach((s,i)=>{s.textContent=i<n?'★':'☆';s.style.color=i<n?'#f59e0b':'';});}
+function addReview(e){
+  e.preventDefault();const name=document.getElementById('rName').value,stars=parseInt(document.getElementById('rStars').value),text=document.getElementById('rText').value;
+  if(!stars){showToast('Sélectionnez une note ⭐');return;}
+  const d=document.createElement('div');d.className='rev-card';d.style.cssText='opacity:0;transform:translateY(20px);transition:opacity .5s,transform .5s;';
+  d.innerHTML=`<div class="rev-stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</div><blockquote>"${text}"</blockquote><cite>— ${name}</cite>`;
+  document.getElementById('reviewsContainer').prepend(d);requestAnimationFrame(()=>requestAnimationFrame(()=>{d.style.opacity='1';d.style.transform='translateY(0)';}));
+  ts+=stars;tr++;document.getElementById('avgBadge').textContent=`⭐ Note moyenne : ${(ts/tr).toFixed(1)} / 5`;
+  e.target.reset();document.querySelectorAll('#starPick span').forEach(s=>{s.textContent='☆';s.style.color='';});showToast('Avis publié, merci ! ⭐');
+}
+
+/* FAQ */
+document.querySelectorAll('.faq-item').forEach(item=>item.querySelector('.faq-q').addEventListener('click',()=>item.classList.toggle('open')));
+
+/* TOAST */
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3500);}
+
+/* HAMBURGER MENU */
+function toggleMenu(){
+  const hb=document.getElementById('hamburger');
+  const mm=document.getElementById('mobileMenu');
+  hb.classList.toggle('open');
+  mm.classList.toggle('open');
+  document.body.style.overflow=mm.classList.contains('open')?'hidden':'';
+}
+function closeMenu(){
+  document.getElementById('hamburger').classList.remove('open');
+  document.getElementById('mobileMenu').classList.remove('open');
+  document.body.style.overflow='';
+}
+// Close menu on outside scroll
+window.addEventListener('scroll',closeMenu,{passive:true});
+
+/* TOUCH: disable hover transforms on mobile */
+if('ontouchstart' in window){
+  document.querySelectorAll('.prod-card,.why-card,.svc-card,.pack-card,.plan').forEach(el=>{
+    el.style.transition='border-color .3s,box-shadow .3s';
+  });
+}
+
+/* SHAKE CSS */
+document.head.insertAdjacentHTML('beforeend','<style>@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}</style>');
+</script>
+</body>
+</html>
